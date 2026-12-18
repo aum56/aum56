@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechBorrow - ระบบยืมและคืนอุปกรณ์ไอที</title>
+    <!-- Google Fonts: Prompt -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        /* Smooth animations */
+        @keyframes slideInRight {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+        }
+        .animate-slide-in-right {
+            animation: slideInRight 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- ================= NAVBAR ================= -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="switchView('store')">
+                    <div class="w-10 h-10 bg-gradient-to-br from-brand-600 to-brand-800 text-white rounded-xl flex items-center justify-center shadow-md shadow-brand-500/20">
+                        <i class="fa-solid fa-laptop-code text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-lg text-slate-900 leading-tight">Tech<span class="text-brand-600">Borrow</span></h1>
+                        <p class="text-[11px] text-slate-500 -mt-0.5">ระบบยืม-คืนอุปกรณ์ไอทีราคาประหยัด</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Links (Desktop) -->
+                <div class="hidden md:flex items-center gap-1">
+                    <button onclick="switchView('store')" id="nav-store" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors text-brand-700 bg-brand-50">
+                        <i class="fa-solid fa-store mr-1.5"></i>หน้าแรกสินค้า
+                    </button>
+                    <button onclick="switchView('history')" id="nav-history" class="hidden px-4 py-2 rounded-lg text-sm font-medium transition-colors text-slate-600 hover:bg-slate-100">
+                        <i class="fa-solid fa-clock-rotate-left mr-1.5"></i>ประวัติการยืม-คืน
+                    </button>
+                    <button onclick="switchView('admin')" id="nav-admin" class="hidden px-4 py-2 rounded-lg text-sm font-medium transition-colors text-slate-600 hover:bg-slate-100">
+                        <i class="fa-solid fa-screwdriver-wrench mr-1.5"></i>จัดการระบบ (พนักงาน)
+                    </button>
+                </div>
+
+                <!-- Right Actions -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <!-- Cart Button -->
+                    <button onclick="toggleCartDrawer(true)" class="relative p-2.5 text-slate-600 hover:text-brand-600 hover:bg-brand-50 rounded-xl transition-colors" title="ตะกร้าอุปกรณ์">
+                        <i class="fa-solid fa-cart-shopping text-lg"></i>
+                        <span id="cart-badge" class="hidden absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center shadow-sm">0</span>
+                    </button>
+
+                    <!-- Auth Area -->
+                    <div id="auth-area-guest" class="flex items-center gap-2">
+                        <button onclick="openAuthModal('login')" class="px-3.5 py-2 text-sm font-medium text-brand-700 hover:bg-brand-50 rounded-xl transition-colors">
+                            เข้าสู่ระบบ
+                        </button>
+                        <button onclick="openAuthModal('register')" class="hidden sm:inline-flex px-4 py-2 text-sm font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-xl shadow-sm transition-colors">
+                            สมัครสมาชิก
+                        </button>
+                    </div>
+
+                    <div id="auth-area-user" class="hidden flex items-center gap-2 sm:gap-3 pl-2 border-l border-slate-200">
+                        <div class="text-right hidden sm:block">
+                            <p id="user-display-name" class="text-sm font-semibold text-slate-800 leading-tight"></p>
+                            <span id="user-role-badge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium mt-0.5"></span>
+                        </div>
+                        <button onclick="logout()" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors" title="ออกจากระบบ">
+                            <i class="fa-solid fa-right-from-bracket text-lg"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mobile Nav Tabs -->
+            <div class="flex md:hidden border-t border-slate-100 py-2 gap-1 overflow-x-auto">
+                <button onclick="switchView('store')" id="m-nav-store" class="flex-1 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium text-brand-700 bg-brand-50">
+                    <i class="fa-solid fa-store mr-1"></i>สินค้า
+                </button>
+                <button onclick="switchView('history')" id="m-nav-history" class="hidden flex-1 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">
+                    <i class="fa-solid fa-clock-rotate-left mr-1"></i>ประวัติยืม
+                </button>
+                <button onclick="switchView('admin')" id="m-nav-admin" class="hidden flex-1 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">
+                    <i class="fa-solid fa-screwdriver-wrench mr-1"></i>จัดการระบบ
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ================= MAIN CONTENT ================= -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- VIEW 1: STOREFRONT (CUSTOMER) -->
+        <section id="view-store" class="animate-fade-in">
+            <!-- Hero Banner -->
+            <div class="relative rounded-2xl overflow-hidden bg-gradient-to-r from-brand-900 via-brand-800 to-indigo-800 text-white p-6 sm:p-10 mb-8 shadow-lg">
+                <div class="relative z-10 max-w-2xl">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-xs font-medium text-brand-100 mb-3 border border-white/20">
+                        <i class="fa-solid fa-bolt text-amber-300"></i> โปรโมชันเปิดเทอม / ทำโปรเจกต์
+                    </span>
+                    <h2 class="text-2xl sm:text-4xl font-bold mb-3 leading-tight">
+                        ยืมอุปกรณ์ไอทีราคาถูก<br>เริ่มต้นเพียง <span class="text-amber-300">20 บาท/วัน</span>
+                    </h2>
+                    <p class="text-brand-100 text-sm sm:text-base mb-5 max-w-xl">
+                        บริการให้เช่า-ยืม โน้ตบุ๊ก จอมอนิเตอร์ เมาส์ คีย์บอร์ด กล้อง และไมโครโฟน สำหรับนักเรียน นักศึกษา และคนทำงาน สะดวก รวดเร็ว อนุมัติไว
+                    </p>
+                    <div class="flex flex-wrap gap-3">
+                        <a href="#catalog-section" class="px-5 py-2.5 bg-white text-brand-800 font-semibold rounded-xl text-sm hover:bg-brand-50 transition shadow-sm">
+                            <i class="fa-solid fa-magnifying-glass mr-1.5"></i>เลือกดูอุปกรณ์
+                        </a>
+                        <button onclick="openAuthModal('register')" class="px-5 py-2.5 bg-brand-700/60 hover:bg-brand-700 text-white border border-white/25 font-medium rounded-xl text-sm transition">
+                            สมัครสมาชิกฟรี
+                        </button>
+                    </div>
+                </div>
+                <!-- Decorative Icons -->
+                <div class="hidden lg:flex absolute right-10 top-1/2 -translate-y-1/2 opacity-20 gap-6 pointer-events-none">
+                    <i class="fa-solid fa-laptop text-[120px]"></i>
+                    <i class="fa-solid fa-headphones text-[90px] self-end"></i>
+                </div>
+            </div>
+
+            <!-- Search & Category Filter -->
+            <div id="catalog-section" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 mb-6 flex flex-col lg:flex-row gap-4 justify-between items-stretch lg:items-center">
+                <!-- Search Input -->
+                <div class="relative flex-grow max-w-md">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input type="text" id="search-input" oninput="renderProducts()" placeholder="ค้นหาชื่อสินค้า หรือ รหัสสินค้า (เช่น IT-001)..." 
+                        class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+                </div>
+
+                <!-- Categories -->
+                <div class="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0" id="category-filters">
+                    <!-- Rendered by JS -->
+                </div>
+            </div>
+
+            <!-- Product Grid -->
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-semibold text-slate-800 text-lg">รายการอุปกรณ์ทั้งหมด <span id="product-count" class="text-sm font-normal text-slate-500 ml-1"></span></h3>
+            </div>
+            <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                <!-- Rendered by JS -->
+            </div>
+            <div id="empty-products" class="hidden text-center py-16 bg-white rounded-2xl border border-slate-200">
+                <i class="fa-solid fa-box-open text-5xl text-slate-300 mb-3"></i>
+                <p class="text-slate-600 font-medium">ไม่พบอุปกรณ์ที่ตรงกับการค้นหา</p>
+                <p class="text-slate-400 text-sm mt-1">ลองเปลี่ยนคำค้นหาหรือเลือกหมวดหมู่อื่นดูนะครับ</p>
+            </div>
+        </section>
+
+        <!-- VIEW 2: ORDER HISTORY (CUSTOMER) -->
+        <section id="view-history" class="hidden animate-fade-in">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-900">ประวัติการยืม-คืนอุปกรณ์</h2>
+                    <p class="text-sm text-slate-500">ตรวจสอบสถานะคำสั่งยืมและกดแจ้งคืนอุปกรณ์ได้ที่นี่</p>
+                </div>
+                <button onclick="switchView('store')" class="px-4 py-2 bg-brand-50 text-brand-700 hover:bg-brand-100 rounded-xl text-sm font-medium transition self-start">
+                    <i class="fa-solid fa-plus mr-1.5"></i>ยืมอุปกรณ์เพิ่ม
+                </button>
+            </div>
+
+            <div id="customer-orders-list" class="space-y-4">
+                <!-- Rendered by JS -->
+            </div>
+            <div id="empty-customer-orders" class="hidden text-center py-16 bg-white rounded-2xl border border-slate-200">
+                <i class="fa-solid fa-clipboard-list text-5xl text-slate-300 mb-3"></i>
+                <p class="text-slate-600 font-medium">คุณยังไม่มีประวัติการยืมอุปกรณ์</p>
+                <button onclick="switchView('store')" class="mt-4 px-5 py-2 bg-brand-600 text-white rounded-xl text-sm font-medium hover:bg-brand-700 transition">
+                    ไปเลือกดูอุปกรณ์กันเลย
+                </button>
+            </div>
+        </section>
+
+        <!-- VIEW 3: ADMIN / STAFF DASHBOARD -->
+        <section id="view-admin" class="hidden animate-fade-in">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-shield-halved text-brand-600"></i> แผงควบคุมพนักงาน (Staff Dashboard)
+                </h2>
+                <p class="text-sm text-slate-500">จัดการคำสั่งยืม-คืน และบริหารสต็อกอุปกรณ์ไอทีทั้งหมดในระบบ</p>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-medium text-slate-500">กำลังยืมอยู่</span>
+                        <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-laptop-file"></i></div>
+                    </div>
+                    <p id="stat-borrowing" class="text-2xl font-bold text-slate-900">0</p>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-medium text-slate-500">รออนุมัติ / รอรับคืน</span>
+                        <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-clock"></i></div>
+                    </div>
+                    <p id="stat-pending" class="text-2xl font-bold text-slate-900">0</p>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-medium text-slate-500">รายได้รวม (บาท)</span>
+                        <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-baht-sign"></i></div>
+                    </div>
+                    <p id="stat-revenue" class="text-2xl font-bold text-slate-900">0</p>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-medium text-slate-500">รายการอุปกรณ์ทั้งหมด</span>
+                        <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center"><i class="fa-solid fa-boxes-stacked"></i></div>
+                    </div>
+                    <p id="stat-products" class="text-2xl font-bold text-slate-900">0</p>
+                </div>
+            </div>
+
+            <!-- Admin Tabs -->
+            <div class="flex gap-2 mb-5 border-b border-slate-200">
+                <button onclick="switchAdminTab('orders')" id="admin-tab-orders" class="px-5 py-3 text-sm font-semibold border-b-2 border-brand-600 text-brand-700 transition">
+                    <i class="fa-solid fa-list-check mr-1.5"></i>จัดการรายการยืม-คืน
+                </button>
+                <button onclick="switchAdminTab('inventory')" id="admin-tab-inventory" class="px-5 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+                    <i class="fa-solid fa-boxes-packing mr-1.5"></i>จัดการสต็อกสินค้า
+                </button>
+            </div>
+
+            <!-- Admin Tab Content 1: Orders -->
+            <div id="admin-content-orders" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500 font-semibold">
+                                <th class="py-3.5 px-4">รหัสคำสั่งยืม</th>
+                                <th class="py-3.5 px-4">ผู้ยืม</th>
+                                <th class="py-3.5 px-4">รายการอุปกรณ์</th>
+                                <th class="py-3.5 px-4">ช่วงเวลายืม</th>
+                                <th class="py-3.5 px-4 text-right">ราคารวม</th>
+                                <th class="py-3.5 px-4 text-center">สถานะ</th>
+                                <th class="py-3.5 px-4 text-center">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-orders-tbody" class="divide-y divide-slate-100 text-sm">
+                            <!-- Rendered by JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="empty-admin-orders" class="hidden text-center py-12 text-slate-400">
+                    ยังไม่มีคำสั่งยืมในระบบ
+                </div>
+            </div>
+
+            <!-- Admin Tab Content 2: Inventory -->
+            <div id="admin-content-inventory" class="hidden">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-semibold text-slate-800">คลังอุปกรณ์ทั้งหมด</h3>
+                    <button onclick="openProductModal()" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-sm font-medium shadow-sm transition">
+                        <i class="fa-solid fa-plus mr-1.5"></i>เพิ่มอุปกรณ์ใหม่
+                    </button>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500 font-semibold">
+                                    <th class="py-3.5 px-4">รหัส (SKU)</th>
+                                    <th class="py-3.5 px-4">ชื่ออุปกรณ์</th>
+                                    <th class="py-3.5 px-4">หมวดหมู่</th>
+                                    <th class="py-3.5 px-4 text-right">ราคา/วัน</th>
+                                    <th class="py-3.5 px-4 text-center">คงเหลือ</th>
+                                    <th class="py-3.5 px-4 text-center">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-inventory-tbody" class="divide-y divide-slate-100 text-sm">
+                                <!-- Rendered by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ================= FOOTER ================= -->
+    <footer class="bg-white border-t border-slate-200 mt-12 py-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-3 text-sm text-slate-500">
+            <p>© 2026 <strong class="text-slate-700">TechBorrow</strong> — ระบบยืมและคืนอุปกรณ์คอมพิวเตอร์และไอที</p>
+            <p class="text-xs">ข้อมูลทั้งหมดบันทึกไว้ใน LocalStorage ของเบราว์เซอร์สำหรับทดสอบใช้งาน</p>
+        </div>
+    </footer>
+
+    <!-- ================= CART DRAWER ================= -->
+    <div id="cart-drawer" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-xs" onclick="toggleCartDrawer(false)"></div>
+        <div class="absolute right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl flex flex-col animate-slide-in-right">
+            <!-- Header -->
+            <div class="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <h3 class="font-bold text-lg text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-cart-shopping text-brand-600"></i> ตะกร้าอุปกรณ์ที่ยืม
+                </h3>
+                <button onclick="toggleCartDrawer(false)" class="w-8 h-8 rounded-full hover:bg-slate-200 flex items-center justify-center text-slate-500 transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Items -->
+            <div id="cart-items-container" class="flex-grow overflow-y-auto p-5 space-y-4">
+                <!-- Rendered by JS -->
+            </div>
+
+            <!-- Footer / Checkout -->
+            <div id="cart-footer" class="p-5 border-t border-slate-200 bg-slate-50 space-y-4">
+                <!-- Rental Dates -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">วันที่เริ่มยืม</label>
+                        <input type="date" id="rent-start-date" onchange="updateCartSummary()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">วันกำหนดคืน</label>
+                        <input type="date" id="rent-end-date" onchange="updateCartSummary()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Summary -->
+                <div class="bg-white p-3.5 rounded-xl border border-slate-200 space-y-1.5 text-sm">
+                    <div class="flex justify-between text-slate-600">
+                        <span>จำนวนวันยืมทั้งหมด</span>
+                        <span id="cart-days" class="font-semibold text-slate-800">1 วัน</span>
+                    </div>
+                    <div class="flex justify-between text-slate-600">
+                        <span>ค่าเช่าต่อวันรวม</span>
+                        <span id="cart-daily-total" class="font-semibold text-slate-800">0 บาท/วัน</span>
+                    </div>
+                    <div class="pt-2 border-t border-slate-100 flex justify-between items-center">
+                        <span class="font-bold text-slate-900">ยอดรวมสุทธิ</span>
+                        <span id="cart-grand-total" class="text-xl font-bold text-brand-600">0 บาท</span>
+                    </div>
+                </div>
+
+                <button onclick="checkoutOrder()" class="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded-xl shadow-md shadow-brand-500/20 transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-check-circle"></i> ยืนยันการยืม / สั่งซื้อ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= AUTH MODAL (LOGIN / REGISTER) ================= -->
+    <div id="auth-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs" onclick="closeAuthModal()"></div>
+        <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-fade-in">
+            <!-- Modal Header -->
+            <div class="p-5 pb-0 flex justify-between items-center">
+                <h3 id="auth-modal-title" class="text-xl font-bold text-slate-900">เข้าสู่ระบบ</h3>
+                <button onclick="closeAuthModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Tabs -->
+            <div class="flex border-b border-slate-200 mx-5 mt-3">
+                <button onclick="switchAuthTab('login')" id="tab-login" class="flex-1 py-2.5 text-sm font-semibold border-b-2 border-brand-600 text-brand-600">เข้าสู่ระบบ</button>
+                <button onclick="switchAuthTab('register')" id="tab-register" class="flex-1 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500">สมัครสมาชิก</button>
+            </div>
+
+            <div class="p-5">
+                <!-- Login Form -->
+                <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">ชื่อผู้ใช้ (Username)</label>
+                        <input type="text" id="login-username" required placeholder="กรอกชื่อผู้ใช้" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">รหัสผ่าน (Password)</label>
+                        <input type="password" id="login-password" required placeholder="กรอกรหัสผ่าน" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                    <button type="submit" class="w-full py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded-xl text-sm shadow-sm transition">
+                        เข้าสู่ระบบ
+                    </button>
+
+                    <!-- Demo Accounts -->
+                    <div class="pt-3 border-t border-slate-100">
+                        <p class="text-xs text-slate-500 text-center mb-2.5">ทดลองใช้งานด่วนด้วยบัญชีทดสอบ (คลิกได้เลย):</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="quickLogin('customer', '1234')" class="p-2.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-left transition">
+                                <p class="text-xs font-bold text-emerald-800"><i class="fa-solid fa-user mr-1"></i>ลูกค้า (Demo)</p>
+                                <p class="text-[11px] text-emerald-600">user: customer / 1234</p>
+                            </button>
+                            <button type="button" onclick="quickLogin('admin', '1234')" class="p-2.5 rounded-xl border border-brand-200 bg-brand-50 hover:bg-brand-100 text-left transition">
+                                <p class="text-xs font-bold text-brand-800"><i class="fa-solid fa-user-shield mr-1"></i>พนักงาน (Demo)</p>
+                                <p class="text-[11px] text-brand-600">user: admin / 1234</p>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Register Form -->
+                <form id="form-register" onsubmit="handleRegister(event)" class="hidden space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">ชื่อ-นามสกุล</label>
+                        <input type="text" id="reg-name" required placeholder="เช่น สมชาย ใจดี" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">ชื่อผู้ใช้ (Username)</label>
+                        <input type="text" id="reg-username" required placeholder="ภาษาอังกฤษไม่มีช่องว่าง" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">รหัสผ่าน (Password)</label>
+                        <input type="password" id="reg-password" required placeholder="อย่างน้อย 4 ตัวอักษร" minlength="4" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1.5">เลือกบทบาทบัญชี (Role)</label>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="reg-role" value="customer" checked class="peer sr-only">
+                                <div class="p-3 rounded-xl border border-slate-200 peer-checked:border-brand-600 peer-checked:bg-brand-50 peer-checked:text-brand-800 text-center transition">
+                                    <i class="fa-solid fa-user text-lg mb-1 block"></i>
+                                    <span class="text-xs font-semibold">ลูกค้า</span>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="reg-role" value="staff" class="peer sr-only">
+                                <div class="p-3 rounded-xl border border-slate-200 peer-checked:border-brand-600 peer-checked:bg-brand-50 peer-checked:text-brand-800 text-center transition">
+                                    <i class="fa-solid fa-user-shield text-lg mb-1 block"></i>
+                                    <span class="text-xs font-semibold">พนักงาน / Admin</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded-xl text-sm shadow-sm transition mt-2">
+                        สมัครสมาชิก
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= ADD/EDIT PRODUCT MODAL (ADMIN) ================= -->
+    <div id="product-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs" onclick="closeProductModal()"></div>
+        <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-fade-in">
+            <div class="p-5 border-b border-slate-200 flex justify-between items-center">
+                <h3 id="product-modal-title" class="text-lg font-bold text-slate-900">เพิ่มอุปกรณ์ใหม่</h3>
+                <button onclick="closeProductModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="form-product" onsubmit="handleSaveProduct(event)" class="p-5 space-y-3.5">
+                <input type="hidden" id="prod-id">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">รหัสสินค้า (SKU)</label>
+                        <input type="text" id="prod-sku" required placeholder="IT-009" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">หมวดหมู่</label>
+                        <select id="prod-category" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                            <option value="โน้ตบุ๊ก">โน้ตบุ๊ก</option>
+                            <option value="เมาส์และคีย์บอร์ด">เมาส์และคีย์บอร์ด</option>
+                            <option value="จอมอนิเตอร์">จอมอนิเตอร์</option>
+                            <option value="กล้องและไมค์">กล้องและไมค์</option>
+                            <option value="อุปกรณ์เสริม">อุปกรณ์เสริม</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">ชื่ออุปกรณ์</label>
+                    <input type="text" id="prod-name" required placeholder="เช่น คีย์บอร์ดไร้สาย Logitech K380" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">ราคาเช่า (บาท/วัน)</label>
+                        <input type="number" id="prod-price" required min="1" placeholder="50" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">จำนวนสต็อก (ชิ้น)</label>
+                        <input type="number" id="prod-stock" required min="0" placeholder="10" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">ไอคอนอุปกรณ์ (Font Awesome Class)</label>
+                    <select id="prod-icon" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        <option value="fa-laptop">โน้ตบุ๊ก (fa-laptop)</option>
+                        <option value="fa-desktop">จอมอนิเตอร์ (fa-desktop)</option>
+                        <option value="fa-keyboard">คีย์บอร์ด (fa-keyboard)</option>
+                        <option value="fa-computer-mouse">เมาส์ (fa-computer-mouse)</option>
+                        <option value="fa-video">เว็บแคม/กล้อง (fa-video)</option>
+                        <option value="fa-microphone">ไมโครโฟน (fa-microphone)</option>
+                        <option value="fa-headphones">หูฟัง (fa-headphones)</option>
+                        <option value="fa-plug">สายชาร์จ/อแดปเตอร์ (fa-plug)</option>
+                        <option value="fa-tablet-screen-button">แท็บเล็ต (fa-tablet-screen-button)</option>
+                    </select>
+                </div>
+                <div class="pt-2 flex gap-2">
+                    <button type="button" onclick="closeProductModal()" class="flex-1 py-2.5 border border-slate-300 text-slate-700 rounded-xl text-sm font-medium hover:bg-slate-50 transition">ยกเลิก</button>
+                    <button type="submit" class="flex-1 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-sm font-semibold shadow-sm transition">บันทึกข้อมูล</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= TOAST CONTAINER ================= -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ================= JAVASCRIPT ================= -->
+    <script>
+        // ---------- 1. INITIAL DEFAULT DATA ----------
+        const STORAGE_KEYS = {
+            USERS: 'tb_users_v1',
+            CURRENT_USER: 'tb_current_user_v1',
+            PRODUCTS: 'tb_products_v1',
+            CART: 'tb_cart_v1',
+            ORDERS: 'tb_orders_v1'
+        };
+
+        const DEFAULT_USERS = [
+            { id: 'u1', name: 'สมชาย ลูกค้าทดสอบ', username: 'customer', password: '1234', role: 'customer' },
+            { id: 'u2', name: 'นภา พนักงานดูแลระบบ', username: 'admin', password: '1234', role: 'staff' }
+        ];
+
+        const DEFAULT_PRODUCTS = [
+            { id: 'p1', sku: 'IT-001', name: 'โน้ตบุ๊ก Dell Inspiron 15 (i5 / RAM 16GB)', category: 'โน้ตบุ๊ก', price: 150, stock: 5, icon: 'fa-laptop', color: 'from-blue-500 to-indigo-600' },
+            { id: 'p2', sku: 'IT-002', name: 'MacBook Air M1 (สำหรับทำโปรเจกต์)', category: 'โน้ตบุ๊ก', price: 190, stock: 3, icon: 'fa-laptop', color: 'from-slate-600 to-slate-800' },
+            { id: 'p3', sku: 'IT-003', name: 'จอมอนิเตอร์ LG 24" IPS Full HD', category: 'จอมอนิเตอร์', price: 80, stock: 6, icon: 'fa-desktop', color: 'from-cyan-500 to-blue-600' },
+            { id: 'p4', sku: 'IT-004', name: 'เมาส์ไร้สาย Logitech MX Anywhere 3', category: 'เมาส์และคีย์บอร์ด', price: 30, stock: 12, icon: 'fa-computer-mouse', color: 'from-emerald-500 to-teal-600' },
+            { id: 'p5', sku: 'IT-005', name: 'คีย์บอร์ด Mechanical Keychron K2', category: 'เมาส์และคีย์บอร์ด', price: 45, stock: 8, icon: 'fa-keyboard', color: 'from-violet-500 to-purple-600' },
+            { id: 'p6', sku: 'IT-006', name: 'เว็บแคม Logitech C922 Pro Full HD', category: 'กล้องและไมค์', price: 50, stock: 7, icon: 'fa-video', color: 'from-rose-500 to-pink-600' },
+            { id: 'p7', sku: 'IT-007', name: 'ไมโครโฟนคอนเดนเซอร์ USB HyperX SoloCast', category: 'กล้องและไมค์', price: 40, stock: 9, icon: 'fa-microphone', color: 'from-amber-500 to-orange-600' },
+            { id: 'p8', sku: 'IT-008', name: 'Hub USB-C 7-in-1 (HDMI / LAN / USB 3.0)', category: 'อุปกรณ์เสริม', price: 20, stock: 15, icon: 'fa-plug', color: 'from-sky-500 to-blue-500' }
+        ];
+
+        const CATEGORIES = ['ทั้งหมด', 'โน้ตบุ๊ก', 'เมาส์และคีย์บอร์ด', 'จอมอนิเตอร์', 'กล้องและไมค์', 'อุปกรณ์เสริม'];
+
+        // ---------- 2. STATE MANAGEMENT ----------
+        let users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS)) || DEFAULT_USERS;
+        let currentUser = JSON.parse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER)) || null;
+        let products = JSON.parse(localStorage.getItem(STORAGE_KEYS.PRODUCTS)) || DEFAULT_PRODUCTS;
+        let cart = JSON.parse(localStorage.getItem(STORAGE_KEYS.CART)) || [];
+        let orders = JSON.parse(localStorage.getItem(STORAGE_KEYS.ORDERS)) || [];
+        let selectedCategory = 'ทั้งหมด';
+        let currentAdminTab = 'orders';
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+            localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(currentUser));
+            localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
+            localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(cart));
+            localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+        }
+
+        // ---------- 3. TOAST NOTIFICATION ----------
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-800 text-white',
+                warning: 'bg-amber-500 text-white'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                info: 'fa-circle-info',
+                warning: 'fa-triangle-exclamation'
+            };
+            toast.className = `${colors[type]} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5 animate-fade-in pointer-events-auto max-w-xs`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type]} text-base"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 3000);
+        }
+
+        // ---------- 4. VIEW SWITCHING ----------
+        function switchView(viewName) {
+            // Security guard for admin view
+            if (viewName === 'admin' && (!currentUser || currentUser.role !== 'staff')) {
+                showToast('เฉพาะบัญชีพนักงานเท่านั้นที่เข้าถึงหน้านี้ได้', 'error');
+                return;
+            }
+            if (viewName === 'history' && !currentUser) {
+                openAuthModal('login');
+                return;
+            }
+
+            ['store', 'history', 'admin'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
+                const navBtn = document.getElementById(`nav-${v}`);
+                const mNavBtn = document.getElementById(`m-nav-${v}`);
+                if (navBtn) {
+                    navBtn.className = v === viewName
+                        ? 'px-4 py-2 rounded-lg text-sm font-medium transition-colors text-brand-700 bg-brand-50'
+                        : 'px-4 py-2 rounded-lg text-sm font-medium transition-colors text-slate-600 hover:bg-slate-100';
+                }
+                if (mNavBtn) {
+                    mNavBtn.className = v === viewName
+                        ? 'flex-1 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium text-brand-700 bg-brand-50'
+                        : 'flex-1 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100';
+                }
+            });
+
+            if (viewName === 'store') renderProducts();
+            if (viewName === 'history') renderCustomerOrders();
+            if (viewName === 'admin') renderAdminDashboard();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ---------- 5. AUTHENTICATION ----------
+        function updateAuthUI() {
+            const guestArea = document.getElementById('auth-area-guest');
+            const userArea = document.getElementById('auth-area-user');
+            const navHistory = document.getElementById('nav-history');
+            const navAdmin = document.getElementById('nav-admin');
+            const mNavHistory = document.getElementById('m-nav-history');
+            const mNavAdmin = document.getElementById('m-nav-admin');
+
+            if (currentUser) {
+                guestArea.classList.add('hidden');
+                userArea.classList.remove('hidden');
+                document.getElementById('user-display-name').textContent = currentUser.name;
+                const badge = document.getElementById('user-role-badge');
+                if (currentUser.role === 'staff') {
+                    badge.textContent = 'พนักงาน / Admin';
+                    badge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium mt-0.5 bg-brand-100 text-brand-800';
+                    navAdmin.classList.remove('hidden');
+                    mNavAdmin.classList.remove('hidden');
+                    navHistory.classList.add('hidden');
+                    mNavHistory.classList.add('hidden');
+                } else {
+                    badge.textContent = 'ลูกค้า';
+                    badge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium mt-0.5 bg-emerald-100 text-emerald-800';
+                    navHistory.classList.remove('hidden');
+                    mNavHistory.classList.remove('hidden');
+                    navAdmin.classList.add('hidden');
+                    mNavAdmin.classList.add('hidden');
+                }
+            } else {
+                guestArea.classList.remove('hidden');
+                userArea.classList.add('hidden');
+                navHistory.classList.add('hidden');
+                navAdmin.classList.add('hidden');
+                mNavHistory.classList.add('hidden');
+                mNavAdmin.classList.add('hidden');
+            }
+        }
+
+        function openAuthModal(tab = 'login') {
+            document.getElementById('auth-modal').classList.remove('hidden');
+            switchAuthTab(tab);
+        }
+        function closeAuthModal() {
+            document.getElementById('auth-modal').classList.add('hidden');
+        }
+        function switchAuthTab(tab) {
+            const isLogin = tab === 'login';
+            document.getElementById('auth-modal-title').textContent = isLogin ? 'เข้าสู่ระบบ' : 'สมัครสมาชิกใหม่';
+            document.getElementById('form-login').classList.toggle('hidden', !isLogin);
+            document.getElementById('form-register').classList.toggle('hidden', isLogin);
+            document.getElementById('tab-login').className = isLogin
+                ? 'flex-1 py-2.5 text-sm font-semibold border-b-2 border-brand-600 text-brand-600'
+                : 'flex-1 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500';
+            document.getElementById('tab-register').className = !isLogin
+                ? 'flex-1 py-2.5 text-sm font-semibold border-b-2 border-brand-600 text-brand-600'
+                : 'flex-1 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500';
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+            const user = users.find(u => u.username === username && u.password === password);
+            if (!user) {
+                showToast('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง', 'error');
+                return;
+            }
+            currentUser = user;
+            saveData();
+            updateAuthUI();
+            closeAuthModal();
+            showToast(`ยินดีต้อนรับคุณ ${user.name}!`, 'success');
+            if (user.role === 'staff') switchView('admin');
+        }
+
+        function quickLogin(username, password) {
+            document.getElementById('login-username').value = username;
+            document.getElementById('login-password').value = password;
+            const user = users.find(u => u.username === username && u.password === password);
+            if (user) {
+                currentUser = user;
+                saveData();
+                updateAuthUI();
+                closeAuthModal();
+                showToast(`เข้าสู่ระบบด้วยบัญชี ${user.name} สำเร็จ`, 'success');
+                if (user.role === 'staff') switchView('admin');
+                else switchView('store');
+            }
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('reg-name').value.trim();
+            const username = document.getElementById('reg-username').value.trim();
+            const password = document.getElementById('reg-password').value;
+            const role = document.querySelector('input[name="reg-role"]:checked').value;
+
+            if (users.some(u => u.username === username)) {
+                showToast('ชื่อผู้ใช้นี้มีในระบบแล้ว กรุณาใช้ชื่ออื่น', 'error');
+                return;
+            }
+            const newUser = { id: 'u' + Date.now(), name, username, password, role };
+            users.push(newUser);
+            currentUser = newUser;
+            saveData();
+            updateAuthUI();
+            closeAuthModal();
+            showToast(`สมัครสมาชิกและเข้าสู่ระบบสำเร็จ (${role === 'staff' ? 'พนักงาน' : 'ลูกค้า'})`, 'success');
+            if (role === 'staff') switchView('admin');
+        }
+
+        function logout() {
+            currentUser = null;
+            saveData();
+            updateAuthUI();
+            switchView('store');
+            showToast('ออกจากระบบเรียบร้อยแล้ว', 'info');
+        }
+
+        // ---------- 6. STOREFRONT & PRODUCTS ----------
+        function renderCategories() {
+            const container = document.getElementById('category-filters');
+            container.innerHTML = CATEGORIES.map(cat => `
+                <button onclick="selectCategory('${cat}')" class="whitespace-nowrap px-4 py-2 rounded-xl text-xs font-medium transition-colors ${
+                    selectedCategory === cat
+                        ? 'bg-brand-600 text-white shadow-sm'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }">${cat}</button>
+            `).join('');
+        }
+
+        function selectCategory(cat) {
+            selectedCategory = cat;
+            renderCategories();
+            renderProducts();
+        }
+
+        function renderProducts() {
+            const query = document.getElementById('search-input').value.trim().toLowerCase();
+            const filtered = products.filter(p => {
+                const matchCat = selectedCategory === 'ทั้งหมด' || p.category === selectedCategory;
+                const matchQuery = !query || p.name.toLowerCase().includes(query) || p.sku.toLowerCase().includes(query);
+                return matchCat && matchQuery;
+            });
+
+            document.getElementById('product-count').textContent = `(${filtered.length} รายการ)`;
+            const grid = document.getElementById('product-grid');
+            const empty = document.getElementById('empty-products');
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            grid.innerHTML = filtered.map(p => {
+                const outOfStock = p.stock <= 0;
+                const colorClass = p.color || 'from-brand-500 to-indigo-600';
+                return `
+                <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col group">
+                    <!-- Image / Icon Area -->
+                    <div class="relative h-40 bg-gradient-to-br ${colorClass} flex items-center justify-center text-white overflow-hidden">
+                        <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-black/25 backdrop-blur-xs text-[11px] font-semibold tracking-wide">
+                            ${p.sku}
+                        </span>
+                        <span class="absolute top-3 right-3 px-2.5 py-1 rounded-lg text-[11px] font-medium ${outOfStock ? 'bg-rose-500 text-white' : 'bg-white/90 text-slate-800'}">
+                            ${outOfStock ? 'สินค้าหมด' : `คงเหลือ ${p.stock} ชิ้น`}
+                        </span>
+                        <i class="fa-solid ${p.icon} text-6xl opacity-90 group-hover:scale-110 transition-transform duration-300"></i>
+                    </div>
+
+                    <!-- Content -->
+                    <div class="p-4 flex flex-col flex-grow">
+                        <p class="text-[11px] font-medium text-brand-600 mb-1">${p.category}</p>
+                        <h4 class="font-semibold text-slate-900 text-sm line-clamp-2 mb-3 flex-grow">${p.name}</h4>
+                        <div class="flex items-end justify-between pt-3 border-t border-slate-100">
+                            <div>
+                                <p class="text-[11px] text-slate-400">ราคาเช่ายืม</p>
+                                <p class="text-lg font-bold text-brand-700 leading-none">${p.price} <span class="text-xs font-normal text-slate-500">฿/วัน</span></p>
+                            </div>
+                            <button onclick="addToCart('${p.id}')" ${outOfStock ? 'disabled' : ''} 
+                                class="px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 ${
+                                    outOfStock 
+                                        ? 'bg-slate-100 text-slate-400 cursor-not-allowed' 
+                                        : 'bg-brand-600 hover:bg-brand-700 text-white shadow-sm active:scale-95'
+                                }">
+                                <i class="fa-solid fa-cart-plus"></i> ${outOfStock ? 'หมดชั่วคราว' : 'เพิ่มลงตะกร้า'}
+                            </button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // ---------- 7. CART & CHECKOUT ----------
+        function initDates() {
+            const today = new Date();
+            const tomorrow = new Date(today);
+            tomorrow.setDate(today.getDate() + 1);
+            const fmt = d => d.toISOString().split('T')[0];
+            document.getElementById('rent-start-date').value = fmt(today);
+            document.getElementById('rent-end-date').value = fmt(tomorrow);
+        }
+
+        function getRentDays() {
+            const start = new Date(document.getElementById('rent-start-date').value);
+            const end = new Date(document.getElementById('rent-end-date').value);
+            if (isNaN(start) || isNaN(end) || end <= start) return 1;
+            const diff = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
+            return Math.max(1, diff);
+        }
+
+        function addToCart(productId) {
+            const prod = products.find(p => p.id === productId);
+            if (!prod || prod.stock <= 0) return;
+
+            const existing = cart.find(item => item.productId === productId);
+            if (existing) {
+                if (existing.qty >= prod.stock) {
+                    showToast(`ขออภัย มีสต็อกสูงสุดเพียง ${prod.stock} ชิ้น`, 'warning');
+                    return;
+                }
+                existing.qty += 1;
+            } else {
+                cart.push({ productId: prod.id, qty: 1 });
+            }
+            saveData();
+            updateCartUI();
+            showToast(`เพิ่ม "${prod.name}" ลงตะกร้าแล้ว`, 'success');
+        }
+
+        function updateCartQty(productId, delta) {
+            const item = cart.find(c => c.productId === productId);
+            const prod = products.find(p => p.id === productId);
+            if (!item || !prod) return;
+
+            const newQty = item.qty + delta;
+            if (newQty <= 0) {
+                cart = cart.filter(c => c.productId !== productId);
+            } else if (newQty > prod.stock) {
+                showToast(`มีสต็อกสูงสุดเพียง ${prod.stock} ชิ้น`, 'warning');
+                return;
+            } else {
+                item.qty = newQty;
+            }
+            saveData();
+            updateCartUI();
+        }
+
+        function toggleCartDrawer(show) {
+            document.getElementById('cart-drawer').classList.toggle('hidden', !show);
+            if (show) updateCartUI();
+        }
+
+        function updateCartUI() {
+            const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
+            const badge = document.getElementById('cart-badge');
+            badge.textContent = totalItems;
+            badge.classList.toggle('hidden', totalItems === 0);
+
+            const container = document.getElementById('cart-items-container');
+            const footer = document.getElementById('cart-footer');
+
+            if (cart.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-16 text-slate-400">
+                        <i class="fa-solid fa-basket-shopping text-5xl mb-3 text-slate-200"></i>
+                        <p class="font-medium text-slate-500">ตะกร้าของคุณยังว่างอยู่</p>
+                        <p class="text-xs mt-1">เลือกเพิ่มอุปกรณ์ไอทีที่ต้องการยืมได้เลย</p>
+                    </div>`;
+                footer.classList.add('hidden');
+                return;
+            }
+
+            footer.classList.remove('hidden');
+            container.innerHTML = cart.map(item => {
+                const prod = products.find(p => p.id === item.productId);
+                if (!prod) return '';
+                return `
+                <div class="flex gap-3 p-3 rounded-xl border border-slate-200 bg-white items-center">
+                    <div class="w-14 h-14 rounded-xl bg-gradient-to-br ${prod.color || 'from-brand-500 to-indigo-600'} text-white flex items-center justify-center flex-shrink-0">
+                        <i class="fa-solid ${prod.icon} text-xl"></i>
+                    </div>
+                    <div class="flex-grow min-w-0">
+                        <p class="text-[11px] font-semibold text-brand-600">${prod.sku}</p>
+                        <p class="text-sm font-medium text-slate-800 truncate">${prod.name}</p>
+                        <p class="text-xs text-slate-500">${prod.price} บาท/วัน</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="updateCartQty('${prod.id}', -1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center">-</button>
+                        <span class="w-6 text-center text-sm font-semibold">${item.qty}</span>
+                        <button onclick="updateCartQty('${prod.id}', 1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center">+</button>
+                    </div>
+                </div>`;
+            }).join('');
+
+            updateCartSummary();
+        }
+
+        function updateCartSummary() {
+            const days = getRentDays();
+            const dailyTotal = cart.reduce((sum, item) => {
+                const prod = products.find(p => p.id === item.productId);
+                return sum + (prod ? prod.price * item.qty : 0);
+            }, 0);
+            const grandTotal = dailyTotal * days;
+            document.getElementById('cart-days').textContent = `${days} วัน`;
+            document.getElementById('cart-daily-total').textContent = `${dailyTotal.toLocaleString()} บาท/วัน`;
+            document.getElementById('cart-grand-total').textContent = `${grandTotal.toLocaleString()} บาท`;
+        }
+
+        function checkoutOrder() {
+            if (!currentUser) {
+                toggleCartDrawer(false);
+                showToast('กรุณาเข้าสู่ระบบก่อนยืนยันการยืมอุปกรณ์', 'warning');
+                openAuthModal('login');
+                return;
+            }
+            if (cart.length === 0) return;
+
+            const startDate = document.getElementById('rent-start-date').value;
+            const endDate = document.getElementById('rent-end-date').value;
+            const days = getRentDays();
+
+            // Validate stock and build order items
+            const orderItems = [];
+            let dailyTotal = 0;
+            for (const item of cart) {
+                const prod = products.find(p => p.id === item.productId);
+                if (!prod || prod.stock < item.qty) {
+                    showToast(`สินค้า ${prod ? prod.name : ''} มีสต็อกไม่เพียงพอ`, 'error');
+                    return;
+                }
+                orderItems.push({
+                    productId: prod.id,
+                    sku: prod.sku,
+                    name: prod.name,
+                    price: prod.price,
+                    qty: item.qty
+                });
+                dailyTotal += prod.price * item.qty;
+            }
+
+            // Deduct stock
+            orderItems.forEach(item => {
+                const prod = products.find(p => p.id === item.productId);
+                if (prod) prod.stock -= item.qty;
+            });
+
+            const orderId = 'ORD-2026' + String(Math.floor(1000 + Math.random() * 9000));
+            const newOrder = {
+                id: orderId,
+                userId: currentUser.id,
+                userName: currentUser.name,
+                items: orderItems,
+                startDate,
+                endDate,
+                days,
+                totalPrice: dailyTotal * days,
+                status: 'รออนุมัติ', // รออนุมัติ | กำลังยืม | แจ้งคืนแล้ว | คืนแล้ว | ยกเลิก
+                createdAt: new Date().toLocaleDateString('th-TH')
+            };
+
+            orders.unshift(newOrder);
+            cart = [];
+            saveData();
+            updateCartUI();
+            renderProducts();
+            toggleCartDrawer(false);
+            showToast(`สร้างคำสั่งยืม ${orderId} สำเร็จ!`, 'success');
+            if (currentUser.role === 'customer') switchView('history');
+        }
+
+        // ---------- 8. STATUS BADGE HELPER ----------
+        function getStatusBadge(status) {
+            const map = {
+                'รออนุมัติ': 'bg-amber-100 text-amber-800',
+                'กำลังยืม': 'bg-blue-100 text-blue-800',
+                'แจ้งคืนแล้ว': 'bg-purple-100 text-purple-800',
+                'คืนแล้ว': 'bg-emerald-100 text-emerald-800',
+                'ยกเลิก': 'bg-rose-100 text-rose-800'
+            };
+            return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${map[status] || 'bg-slate-100 text-slate-700'}">${status}</span>`;
+        }
+
+        // ---------- 9. CUSTOMER ORDER HISTORY ----------
+        function renderCustomerOrders() {
+            if (!currentUser) return;
+            const myOrders = orders.filter(o => o.userId === currentUser.id);
+            const list = document.getElementById('customer-orders-list');
+            const empty = document.getElementById('empty-customer-orders');
+
+            if (myOrders.length === 0) {
+                list.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            list.innerHTML = myOrders.map(o => `
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                        <div>
+                            <p class="font-bold text-slate-900">${o.id}</p>
+                            <p class="text-xs text-slate-500">วันที่ยืม: ${o.startDate} ถึง ${o.endDate} (${o.days} วัน)</p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            ${getStatusBadge(o.status)}
+                            ${o.status === 'กำลังยืม' ? `
+                                <button onclick="requestReturn('${o.id}')" class="px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-semibold shadow-sm transition">
+                                    <i class="fa-solid fa-rotate-left mr-1"></i>แจ้งคืนอุปกรณ์
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                    <div class="py-3 space-y-2">
+                        ${o.items.map(i => `
+                            <div class="flex justify-between text-sm">
+                                <span class="text-slate-700"><span class="text-xs font-semibold text-brand-600 mr-1.5">[${i.sku}]</span>${i.name} <span class="text-slate-400">x${i.qty}</span></span>
+                                <span class="text-slate-600">${(i.price * i.qty * o.days).toLocaleString()} ฿</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="pt-3 border-t border-slate-100 flex justify-between items-center">
+                        <span class="text-xs text-slate-400">สั่งยืมเมื่อ ${o.createdAt}</span>
+                        <span class="text-base font-bold text-brand-700">ยอดรวมสุทธิ ${o.totalPrice.toLocaleString()} บาท</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function requestReturn(orderId) {
+            const order = orders.find(o => o.id === orderId);
+            if (!order) return;
+            order.status = 'แจ้งคืนแล้ว';
+            saveData();
+            renderCustomerOrders();
+            showToast(`แจ้งคืนอุปกรณ์สำหรับ ${orderId} แล้ว รอพนักงานตรวจสอบครับ`, 'info');
+        }
+
+        // ---------- 10. ADMIN DASHBOARD ----------
+        function switchAdminTab(tab) {
+            currentAdminTab = tab;
+            document.getElementById('admin-content-orders').classList.toggle('hidden', tab !== 'orders');
+            document.getElementById('admin-content-inventory').classList.toggle('hidden', tab !== 'inventory');
+            document.getElementById('admin-tab-orders').className = tab === 'orders'
+                ? 'px-5 py-3 text-sm font-semibold border-b-2 border-brand-600 text-brand-700 transition'
+                : 'px-5 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition';
+            document.getElementById('admin-tab-inventory').className = tab === 'inventory'
+                ? 'px-5 py-3 text-sm font-semibold border-b-2 border-brand-600 text-brand-700 transition'
+                : 'px-5 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition';
+            renderAdminDashboard();
+        }
+
+        function renderAdminDashboard() {
+            // Update stats
+            const borrowing = orders.filter(o => o.status === 'กำลังยืม').length;
+            const pending = orders.filter(o => o.status === 'รออนุมัติ' || o.status === 'แจ้งคืนแล้ว').length;
+            const revenue = orders.filter(o => o.status !== 'ยกเลิก').reduce((sum, o) => sum + o.totalPrice, 0);
+            document.getElementById('stat-borrowing').textContent = borrowing;
+            document.getElementById('stat-pending').textContent = pending;
+            document.getElementById('stat-revenue').textContent = revenue.toLocaleString();
+            document.getElementById('stat-products').textContent = products.length;
+
+            // Orders table
+            const tbody = document.getElementById('admin-orders-tbody');
+            const emptyOrders = document.getElementById('empty-admin-orders');
+            if (orders.length === 0) {
+                tbody.innerHTML = '';
+                emptyOrders.classList.remove('hidden');
+            } else {
+                emptyOrders.classList.add('hidden');
+                tbody.innerHTML = orders.map(o => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3.5 px-4 font-semibold text-slate-900 whitespace-nowrap">${o.id}</td>
+                        <td class="py-3.5 px-4 text-slate-700 whitespace-nowrap">${o.userName}</td>
+                        <td class="py-3.5 px-4 text-xs text-slate-600 min-w-[200px]">
+                            ${o.items.map(i => `<div>• [${i.sku}] ${i.name} (x${i.qty})</div>`).join('')}
+                        </td>
+                        <td class="py-3.5 px-4 text-xs text-slate-500 whitespace-nowrap">${o.startDate} → ${o.endDate} (${o.days} วัน)</td>
+                        <td class="py-3.5 px-4 text-right font-semibold text-slate-800 whitespace-nowrap">${o.totalPrice.toLocaleString()} ฿</td>
+                        <td class="py-3.5 px-4 text-center whitespace-nowrap">${getStatusBadge(o.status)}</td>
+                        <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                            ${o.status === 'รออนุมัติ' ? `
+                                <button onclick="adminUpdateOrder('${o.id}', 'กำลังยืม')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-medium transition">อนุมัติการยืม</button>
+                            ` : ''}
+                            ${(o.status === 'กำลังยืม' || o.status === 'แจ้งคืนแล้ว') ? `
+                                <button onclick="adminUpdateOrder('${o.id}', 'คืนแล้ว')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-medium transition">ยืนยันรับคืน</button>
+                            ` : ''}
+                            ${o.status === 'คืนแล้ว' ? `<span class="text-xs text-slate-400">เสร็จสมบูรณ์</span>` : ''}
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            // Inventory table
+            const invTbody = document.getElementById('admin-inventory-tbody');
+            invTbody.innerHTML = products.map(p => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3.5 px-4 font-semibold text-brand-700">${p.sku}</td>
+                    <td class="py-3.5 px-4 font-medium text-slate-800 flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid ${p.icon}"></i></span>
+                        ${p.name}
+                    </td>
+                    <td class="py-3.5 px-4 text-slate-600">${p.category}</td>
+                    <td class="py-3.5 px-4 text-right font-semibold text-slate-800">${p.price} ฿</td>
+                    <td class="py-3.5 px-4 text-center">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${p.stock > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${p.stock} ชิ้น</span>
+                    </td>
+                    <td class="py-3.5 px-4 text-center whitespace-nowrap space-x-1">
+                        <button onclick="openProductModal('${p.id}')" class="p-2 text-slate-500 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition" title="แก้ไข">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </button>
+                        <button onclick="deleteProduct('${p.id}')" class="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="ลบ">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function adminUpdateOrder(orderId, newStatus) {
+            const order = orders.find(o => o.id === orderId);
+            if (!order) return;
+
+            // Restore stock when marked as returned
+            if (newStatus === 'คืนแล้ว' && order.status !== 'คืนแล้ว') {
+                order.items.forEach(item => {
+                    const prod = products.find(p => p.id === item.productId);
+                    if (prod) prod.stock += item.qty;
+                });
+            }
+
+            order.status = newStatus;
+            saveData();
+            renderAdminDashboard();
+            renderProducts();
+            showToast(`อัปเดตสถานะ ${orderId} เป็น "${newStatus}" สำเร็จ`, 'success');
+        }
+
+        // ---------- 11. INVENTORY CRUD ----------
+        function openProductModal(productId = null) {
+            document.getElementById('product-modal').classList.remove('hidden');
+            if (productId) {
+                const p = products.find(x => x.id === productId);
+                document.getElementById('product-modal-title').textContent = 'แก้ไขข้อมูลอุปกรณ์';
+                document.getElementById('prod-id').value = p.id;
+                document.getElementById('prod-sku').value = p.sku;
+                document.getElementById('prod-name').value = p.name;
+                document.getElementById('prod-category').value = p.category;
+                document.getElementById('prod-price').value = p.price;
+                document.getElementById('prod-stock').value = p.stock;
+                document.getElementById('prod-icon').value = p.icon;
+            } else {
+                document.getElementById('product-modal-title').textContent = 'เพิ่มอุปกรณ์ใหม่';
+                document.getElementById('form-product').reset();
+                document.getElementById('prod-id').value = '';
+            }
+        }
+
+        function closeProductModal() {
+            document.getElementById('product-modal').classList.add('hidden');
+        }
+
+        function handleSaveProduct(e) {
+            e.preventDefault();
+            const id = document.getElementById('prod-id').value;
+            const data = {
+                sku: document.getElementById('prod-sku').value.trim(),
+                name: document.getElementById('prod-name').value.trim(),
+                category: document.getElementById('prod-category').value,
+                price: Number(document.getElementById('prod-price').value),
+                stock: Number(document.getElementById('prod-stock').value),
+                icon: document.getElementById('prod-icon').value
+            };
+
+            if (id) {
+                const idx = products.findIndex(p => p.id === id);
+                if (idx !== -1) products[idx] = { ...products[idx], ...data };
+                showToast('แก้ไขข้อมูลอุปกรณ์เรียบร้อยแล้ว', 'success');
+            } else {
+                const colors = ['from-blue-500 to-indigo-600', 'from-emerald-500 to-teal-600', 'from-violet-500 to-purple-600', 'from-rose-500 to-pink-600', 'from-amber-500 to-orange-600'];
+                const randomColor = colors[Math.floor(Math.random() * colors.length)];
+                products.push({ id: 'p' + Date.now(), ...data, color: randomColor });
+                showToast('เพิ่มอุปกรณ์ใหม่เข้าคลังเรียบร้อยแล้ว', 'success');
+            }
+
+            saveData();
+            closeProductModal();
+            renderAdminDashboard();
+            renderProducts();
+        }
+
+        function deleteProduct(productId) {
+            products = products.filter(p => p.id !== productId);
+            saveData();
+            renderAdminDashboard();
+            renderProducts();
+            showToast('ลบอุปกรณ์ออกจากคลังแล้ว', 'info');
+        }
+
+        // ---------- 12. APP INIT ----------
+        window.addEventListener('DOMContentLoaded', () => {
+            initDates();
+            updateAuthUI();
+            renderCategories();
+            renderProducts();
+            updateCartUI();
+        });
+    </script>
+</body>
+</html>
